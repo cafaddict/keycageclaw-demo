@@ -2,6 +2,10 @@ KeyCageClaw Pixel Edition — Third-party notices
 
 Unity 6000.3.30f1 • URP 17.3.0
 
+Original audio — not third-party
+All 28 sound files (3 music loops, 25 effects) were synthesized for this game by the project's own procedural DSP script.
+They contain no external samples, recordings, loops or presets.
+
 Pretendard Bold and Liberation Sans — SIL Open Font License 1.1
 
 Digitized data copyright (c) 2010 Google Corporation

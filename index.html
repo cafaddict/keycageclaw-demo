@@ -6,32 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KeyCageClaw · 성수동 열쇠 뽑기</title>
     <style>
-      html, body {
-        margin: 0; padding: 0; width: 100%; height: 100%;
-        background: #10141f; overflow: hidden;
-        display: flex; align-items: center; justify-content: center;
-        font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
-      }
-      #stage {
-        position: relative; width: 100%; height: 100%;
-        max-width: 1280px; max-height: 720px; aspect-ratio: 16 / 9;
-        display: flex; align-items: center; justify-content: center;
-      }
-      #unity-canvas {
-        width: 100%; height: 100%; display: block;
-        background: #10141f; image-rendering: pixelated; outline: none;
-      }
-      #loading {
-        position: absolute; inset: 0; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 12px;
-        background: #10141f; color: #ffd166; pointer-events: none;
-      }
-      #bar-wrap {
-        width: 280px; height: 14px; border: 2px solid #ffd166;
-        background: #1c2235; padding: 2px; box-sizing: border-box;
-      }
-      #bar { width: 0%; height: 100%; background: #ffd166; transition: width 0.1s linear; }
-      #sub { color: #9aa8c7; font-size: 13px; }
+      html, body { margin:0; padding:0; width:100%; height:100%; background:#10141f; overflow:hidden; display:flex; align-items:center; justify-content:center; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; }
+      #stage { position:relative; width:100%; height:100%; max-width:1280px; max-height:720px; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; }
+      #unity-canvas { width:100%; height:100%; display:block; background:#10141f; image-rendering:pixelated; outline:none; }
+      #loading { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:#10141f; color:#ffd166; pointer-events:none; }
+      #bar-wrap { width:280px; height:14px; border:2px solid #ffd166; background:#1c2235; padding:2px; box-sizing:border-box; }
+      #bar { width:0%; height:100%; background:#ffd166; transition:width 0.1s linear; }
+      #sub { color:#9aa8c7; font-size:13px; }
     </style>
   </head>
   <body>
@@ -40,7 +21,7 @@
       <div id="loading">
         <div style="font-size:20px;font-weight:700;letter-spacing:0.04em;">KEY CAGE CLAW · 성수동</div>
         <div id="bar-wrap"><div id="bar"></div></div>
-        <div id="sub">불러오는 중... 0% (무음 프로토타입 · 키보드 조작)</div>
+        <div id="sub">불러오는 중... 0% (키보드 조작 · 소리가 나요)</div>
       </div>
     </div>
     <script src="Build/WebGL.loader.js"></script>
@@ -49,14 +30,35 @@
       var loading = document.querySelector("#loading");
       var bar = document.querySelector("#bar");
       var sub = document.querySelector("#sub");
-
+      // Browsers keep a page silent until the first click or key press. Unity itself only listens for clicks and touches,
+      // but this game is played on the keyboard: pass the first keys on as well. A hidden tab falls silent.
+      var contexts = [], NativeContext = window.AudioContext || window.webkitAudioContext;
+      if (NativeContext) {
+        var TrackedContext = function(options) {
+          var context = new NativeContext(options);
+          contexts.push(context);
+          return context;
+        };
+        // Older Safari only has the second name, and some browsers have both. Whichever is asked for is woken up.
+        window.AudioContext = TrackedContext;
+        if (window.webkitAudioContext) window.webkitAudioContext = TrackedContext;
+      }
+      function wake() {
+        contexts.forEach(function(c) { if (!document.hidden && c.state !== "running" && c.state !== "closed") c.resume().catch(function() {}); });
+      }
+      window.addEventListener("pointerdown", wake, true);
+      window.addEventListener("keydown", function() {
+        if (contexts.some(function(c) { return c.state !== "running"; })) window.dispatchEvent(new Event("mousedown"));
+        wake();
+      }, true);
+      document.addEventListener("visibilitychange", function() {
+        if (document.hidden) contexts.forEach(function(c) { if (c.state === "running") c.suspend(); });
+        else wake();
+      });
       window.addEventListener("keydown", function(e) {
-        if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].indexOf(e.code) >= 0) {
-          e.preventDefault();
-        }
+        if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].indexOf(e.code) >= 0) e.preventDefault();
       }, { passive: false });
       canvas.addEventListener("pointerdown", function() { canvas.focus(); });
-
       createUnityInstance(canvas, {
         arguments: [],
         dataUrl: "Build/WebGL.data.unityweb",
@@ -67,16 +69,16 @@
         productName: "KeyCageClaw",
         productVersion: "1.0",
         matchWebGLToCanvasSize: true
-      }, function(progress) {
-        var pct = Math.round(progress * 100);
+      }, function(p) {
+        var pct = Math.round(p * 100);
         bar.style.width = pct + "%";
-        sub.textContent = "불러오는 중... " + pct + "% (무음 프로토타입 · 키보드 조작)";
+        sub.textContent = "불러오는 중... " + pct + "% (키보드 조작 · 소리가 나요)";
       }).then(function() {
         loading.style.display = "none";
         canvas.focus();
-      }).catch(function(message) {
+      }).catch(function(m) {
         sub.style.color = "#ff9f68";
-        sub.textContent = "실행 오류: " + message;
+        sub.textContent = "실행 오류: " + m;
       });
     </script>
   </body>
