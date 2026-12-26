@@ -33,9 +33,25 @@
       // Browsers keep a page silent until the first click or key press. Unity itself only listens for clicks and touches,
       // but this game is played on the keyboard: pass the first keys on as well. A hidden tab falls silent.
       var contexts = [], NativeContext = window.AudioContext || window.webkitAudioContext;
+      // Unity gives the end of a loop in whole milliseconds and would skip the rest of a song in every round. An end that lies
+      // within 2 ms of the end of the sound means the whole sound: 0 in the browser. Unity still reads the exact length.
+      var loopEnd = window.AudioBufferSourceNode && Object.getOwnPropertyDescriptor(AudioBufferSourceNode.prototype, "loopEnd");
+      function repeatWhole(source) {
+        var asked = 0;
+        Object.defineProperty(source, "loopEnd", {
+          get: function() { return asked; },
+          set: function(end) {
+            var length = source.buffer ? source.buffer.duration : 0, whole = Math.abs(end - length) < 0.002;
+            asked = whole ? length : end;
+            loopEnd.set.call(source, whole ? 0 : end);
+          }
+        });
+        return source;
+      }
       if (NativeContext) {
         var TrackedContext = function(options) {
-          var context = new NativeContext(options);
+          var context = new NativeContext(options), create = context.createBufferSource;
+          if (loopEnd && loopEnd.set) context.createBufferSource = function() { return repeatWhole(create.call(context)); };
           contexts.push(context);
           return context;
         };
