@@ -84,6 +84,8 @@
         companyName: "SeongsuPixelLab",
         productName: "KeyCageClaw",
         productVersion: "1.0",
+        // Every file that the game closes is written to the storage of the browser by itself.
+        autoSyncPersistentDataPath: true,
         matchWebGLToCanvasSize: true
       }, function(p) {
         var pct = Math.round(p * 100);
